@@ -1,0 +1,6 @@
+{
+  "name": "Soblox",
+  "description": "A vibrant 3D multiplayer blocky sandbox and obby game where you can hang out, build, race obstacle courses, and chat with friends in real time.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

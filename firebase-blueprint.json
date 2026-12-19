@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private Blox account profile owned exclusively by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18,
+          "description": "In-game display name."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$",
+          "description": "Unique-style handle shown with @ prefix."
+        },
+        "nbucks": {
+          "type": "integer",
+          "description": "Current NBucks currency balance (0 to 50000)."
+        },
+        "ownedItems": {
+          "type": "array",
+          "description": "Bounded list of unlocked catalog item keys (max 120)."
+        },
+        "avatar": {
+          "type": "object",
+          "description": "Current avatar colors, styles, accessories, and optional painted clothing PNGs."
+        },
+        "savedFriends": {
+          "type": "array",
+          "description": "Bounded list of bookmarked friend entries (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "username", "nbucks", "ownedItems", "avatar", "savedFriends", "createdAt", "updatedAt"]
+    },
+    "CustomGame": {
+      "title": "CustomGame",
+      "description": "Player-created Blox world configuration saved under the owner's account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Custom game ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28,
+          "description": "Title of the custom world."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 90,
+          "description": "Short game description."
+        },
+        "baseMapId": {
+          "type": "string",
+          "enum": ["plaza", "obby", "sandbox", "lava", "speed", "pirate", "space", "candy", "arena"],
+          "description": "Base 3D template world ID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Hangout", "Obby", "Building", "Survival", "Racing", "Adventure", "Sci-Fi", "Party"],
+          "description": "Game category tag."
+        },
+        "roomCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Multiplayer room code for this custom world."
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Theme hex accent color."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when custom game was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when custom game was updated."
+        }
+      },
+      "required": ["id", "ownerId", "name", "tagline", "baseMapId", "category", "roomCode", "accent", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private Blox player account document owned strictly by userId."
+    },
+    "/users/{userId}/customGames/{gameId}": {
+      "schema": { "$ref": "#/entities/CustomGame" },
+      "description": "Custom worlds created by the authenticated user."
+    }
+  }
+}

@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background-color: #7cc4fa;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Tactile toy-brick shadow style used sparingly on primary actions */
+.soblox-btn-primary {
+  box-shadow: 0 4px 0 #15803d, 0 8px 18px rgba(22, 163, 74, 0.25);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+.soblox-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #15803d, 0 10px 20px rgba(22, 163, 74, 0.3);
+}
+.soblox-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #15803d, 0 3px 8px rgba(22, 163, 74, 0.2);
+}
+
+.soblox-btn-secondary {
+  box-shadow: 0 3px 0 #cbd5e1;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+.soblox-btn-secondary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #cbd5e1;
+}
+.soblox-btn-secondary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #cbd5e1;
+}
+
+/* Clean custom scrollbars for chat & player list */
+.soblox-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.soblox-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.soblox-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.2);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soblox-btn-primary,
+  .soblox-btn-secondary {
+    transition: none;
+  }
+}

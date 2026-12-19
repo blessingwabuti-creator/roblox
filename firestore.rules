@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidAvatarMap(a) {
+      return a is map &&
+        a.keys().hasAll([
+          'skinColor', 'shirtColor', 'pantsColor', 'hairColor',
+          'face', 'hair', 'shirtStyle', 'pantsStyle', 'hat', 'back'
+        ]) &&
+        a.keys().hasOnly([
+          'skinColor', 'shirtColor', 'pantsColor', 'hairColor',
+          'face', 'hair', 'shirtStyle', 'pantsStyle', 'hat', 'back',
+          'customShirtDataUrl', 'customPantsDataUrl'
+        ]) &&
+        isValidHex(a.skinColor) &&
+        isValidHex(a.shirtColor) &&
+        isValidHex(a.pantsColor) &&
+        isValidHex(a.hairColor) &&
+        a.face is string && a.face.size() >= 1 && a.face.size() <= 24 &&
+        a.hair is string && a.hair.size() >= 1 && a.hair.size() <= 24 &&
+        a.shirtStyle is string && a.shirtStyle.size() >= 1 && a.shirtStyle.size() <= 24 &&
+        a.pantsStyle is string && a.pantsStyle.size() >= 1 && a.pantsStyle.size() <= 24 &&
+        a.hat is string && a.hat.size() >= 1 && a.hat.size() <= 24 &&
+        a.back is string && a.back.size() >= 1 && a.back.size() <= 24 &&
+        (!('customShirtDataUrl' in a) || (a.customShirtDataUrl is string && a.customShirtDataUrl.size() <= 16000 && a.customShirtDataUrl.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$'))) &&
+        (!('customPantsDataUrl' in a) || (a.customPantsDataUrl is string && a.customPantsDataUrl.size() <= 16000 && a.customPantsDataUrl.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$')));
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'username', 'nbucks',
+          'ownedItems', 'avatar', 'savedFriends', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'username', 'nbucks',
+          'ownedItems', 'avatar', 'savedFriends', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 18 &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 20 && data.username.matches('^[a-zA-Z0-9_]+$') &&
+        data.nbucks is int && data.nbucks >= 0 && data.nbucks <= 50000 &&
+        data.ownedItems is list && data.ownedItems.size() <= 120 && (data.ownedItems.size() == 0 || data.ownedItems[0] is string) &&
+        data.savedFriends is list && data.savedFriends.size() <= 50 && (data.savedFriends.size() == 0 || data.savedFriends[0] is map) &&
+        isValidAvatarMap(data.avatar) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomGame(data, userId, gameId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'tagline', 'baseMapId',
+          'category', 'roomCode', 'accent', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'tagline', 'baseMapId',
+          'category', 'roomCode', 'accent', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == gameId &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 28 &&
+        data.tagline is string && data.tagline.size() <= 90 &&
+        data.baseMapId in ['plaza', 'obby', 'sandbox', 'lava', 'speed', 'pirate', 'space', 'candy', 'arena'] &&
+        data.category in ['Hangout', 'Obby', 'Building', 'Survival', 'Racing', 'Adventure', 'Sci-Fi', 'Party'] &&
+        data.roomCode is string && data.roomCode.size() >= 1 && data.roomCode.size() <= 12 && data.roomCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidHex(data.accent) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Strict owner-only Blox account document
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'username', 'nbucks', 'ownedItems', 'avatar', 'savedFriends', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Owner's custom created games subcollection
+      match /customGames/{gameId} {
+        allow get: if isValidId(userId) && isValidId(gameId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(gameId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidCustomGame(incoming(), userId, gameId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(gameId) &&
+          isOwner(userId) &&
+          isValidCustomGame(incoming(), userId, gameId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'tagline', 'baseMapId', 'category', 'roomCode', 'accent', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(gameId) && isOwner(userId);
+      }
+    }
+  }
+}
